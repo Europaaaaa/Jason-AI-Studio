@@ -1,0 +1,31 @@
+# EXAMPLE ONLY. Substitute an authorized private-network address, hostname and
+# valid certificate. Do not listen on 0.0.0.0, :: or provide a public endpoint.
+server {
+    listen PRIVATE_VPN_IP:443 ssl;
+    server_name studio.example.invalid;
+    ssl_certificate /etc/jason-ai-studio/tls/fullchain.pem;
+    ssl_certificate_key /etc/jason-ai-studio/tls/private.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 6m;
+    client_header_timeout 10s;
+    client_body_timeout 15s;
+    send_timeout 45s;
+    access_log off;
+    if ($host != studio.example.invalid) { return 421; }
+    location / {
+        proxy_pass http://127.0.0.1:18641;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 40s;
+        proxy_send_timeout 20s;
+        proxy_request_buffering on;
+    }
+}
+

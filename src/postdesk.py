@@ -8,19 +8,19 @@ MEDIA_ROOT=ROOT/'workspace'/'postproduction'
 DIRS=('clips','audio','subtitles','exports','manifests')
 EXTS={'clips':pp.VIDEO_FORMATS,'audio':pp.AUDIO_FORMATS,'subtitles':{'.srt':None},'exports':{'.mp4':None},'manifests':{'.json':None}}
 LOCK=threading.Lock()
-def media_root():
-    # Never accept a root from caller or project JSON. Reject redirected roots/directories.
-    root=ROOT.resolve(strict=True)
-    for d in (root/'workspace',root/'workspace'/'postproduction'):
-        if d.exists() and (not d.is_dir() or d.resolve(strict=True)!=d):
-            raise pp.PlanError('Workspace root is redirected')
-        d.mkdir(exist_ok=True)
-    base=root/'workspace'/'postproduction'
-    if base!=MEDIA_ROOT or base.resolve(strict=True)!=base:
-        raise pp.PlanError('Unexpected media root')
-    for n in DIRS:
-        d=base/n
-        if d.exists() and (not d.is_dir() or d.resolve(strict=True)!=d):
+def media_root(work=None):
+    # Service/CLI supplies its trusted workspace. A task may NOT choose its own root.
+    if work is None:
+        root=ROOT.resolve(strict=True)
+        chosen=root/'workspace'
+        if chosen/'postproduction'!=MEDIA_ROOT:raise pp.PlanError('Unexpected media root')
+    else:
+        chosen=Path(work).absolute()
+    if chosen.is_symlink() or chosen.resolve()!=chosen:raise pp.PlanError('Workspace root is redirected')
+    chosen.mkdir(parents=True,exist_ok=True)
+    base=chosen/'postproduction'
+    for d in [base]+[base/n for n in DIRS]:
+        if d.is_symlink() or d.resolve()!=d or (d.exists() and not d.is_dir()):
             raise pp.PlanError('Media directory is redirected')
         d.mkdir(exist_ok=True)
     return base
@@ -44,8 +44,8 @@ def path_for(base,value,kind,*,output=False):
         if not path.is_file() or path.resolve(strict=True)!=path:
             raise pp.PlanError('素材不存在或发生路径重定向：'+name)
     return kind+'/'+name
-def catalog():
-    base=media_root()
+def catalog(work=None):
+    base=media_root(work)
     ans={}
     for kind in ('clips','audio','subtitles'):
         paths=[]
@@ -56,10 +56,10 @@ def catalog():
             paths.append(path)
         ans[kind]=paths
     return dict(root=str(base),files=ans,render_enabled=False)
-def plan_request(data):
+def plan_request(data,work=None):
     if not isinstance(data,dict) or set(data)-{'clips','output','aspect','fps','fit','interpolate','narration','music','subtitles','music_authorized'}:
         raise pp.PlanError('仅允许本地计划参数；不接受 root、执行许可或自定义命令')
-    base=media_root()
+    base=media_root(work)
     clips=data.get('clips')
     if not isinstance(clips,list) or not 1<=len(clips)<=pp.MAX_CLIPS:
         raise pp.PlanError('请选择 1–64 个镜头')
@@ -86,9 +86,9 @@ def plan_request(data):
     try:p=pp.plan(spec)
     finally:LOCK.release()
     return {'mode':'dry-run','executed':False,'render_enabled':False,**asdict(p)}
-def cli_file(file):
+def cli_file(file,work=None):
     # Manifest and all media paths are pinned. No reads from unrelated project directories.
-    base=media_root()
+    base=media_root(work)
     p=base/path_for(base,str(file),'manifests')
     if p.stat().st_size>1_000_000:raise pp.PlanError('计划文件过大')
-    return plan_request(json.loads(p.read_text('utf-8-sig')))
+    return plan_request(json.loads(p.read_text('utf-8-sig')),work)

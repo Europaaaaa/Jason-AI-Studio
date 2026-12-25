@@ -37,11 +37,11 @@ def set_password(work,password):
     finally:temp.unlink(missing_ok=True)
 
 class Access:
-    def __init__(self,work):
-        self.work=Path(work);self.sessions={};self.lock=threading.Lock();self.failures=[]
+    def __init__(self,work,*,secure=False):
+        self.work=Path(work);self.cookie_name=cookie_name(secure);self.sessions={};self.lock=threading.Lock();self.failures=[]
     def current(self,cookie,fp):
         try:
-            c=SimpleCookie();c.load(cookie or '');sid=c[COOKIE].value if COOKIE in c else ''
+            c=SimpleCookie();c.load(cookie or '');sid=c[self.cookie_name].value if self.cookie_name in c else ''
         except CookieError:return None,None
         with self.lock:
             now=time.monotonic()
@@ -69,6 +69,9 @@ class Access:
         if config(self.work)[1]!=fp:return None
         return self.create(fp)
 
-def cookie(sid):
-    if sid:return f'{COOKIE}={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age={TTL}'
-    return f'{COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'
+def cookie_name(secure):return '__Host-'+COOKIE if secure else COOKIE
+
+def cookie(sid,*,secure=False):
+    name=cookie_name(secure);extra='; Secure' if secure else ''
+    if sid:return f'{name}={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age={TTL}{extra}'
+    return f'{name}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0{extra}'

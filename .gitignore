@@ -56,3 +56,14 @@ studio-platforms.json
 *.webp
 !src/demo-assets/lake.jpg
 !src/demo-assets/rain.jpg
+# Deployment configuration and certificates: local only
+deploy/service.env
+*.crt
+*.cert
+*.csr
+*.srl
+*.p12
+*.pfx
+private-data/
+private-backups/
+test-artifacts/

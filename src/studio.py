@@ -9,6 +9,8 @@ import postdesk
 import private_access
 import gpu_quota
 import platform_profiles
+import server_mode
+import signal
 ROOT=Path(__file__).resolve().parents[1]
 RATIOS={'9:16':(1080,1920),'16:9':(1920,1080),'3:4':(1080,1440),'4:3':(1440,1080),'1:1':(1080,1080)}
 BACKENDS={'mock':'本机演练','bailian':'百炼模型API','pai':'阿里云 GPU（PAI）','uyun':'优云智算模型API','uyun_gpu':'优云智算 GPU','autodl':'AutoDL GPU','local_gpu':'本机 GPU','comfy_private':'其他私有 ComfyUI'}
@@ -134,23 +136,23 @@ class Studio:
             db.execute('BEGIN IMMEDIATE')
             if not db.execute("UPDATE jobs SET state='queued',attempts=0,last_error=NULL,due=0 WHERE id=? AND state='failed'",(job,)).rowcount:raise ValueError('只有演练失败任务可以重试；付费任务不接受重试')
             self.log(db,job,'manual_retry','resume checkpoint');db.commit()
-def serve(st,port):
-    access=private_access.Access(st.work)
+def serve(st,port,policy=None):
+    secure=policy is not None
+    access=private_access.Access(st.work,secure=secure)
     class H(http.server.BaseHTTPRequestHandler):
-        server_version='JasonStudio/0.8'
+        server_version='JasonStudio/0.9'
         def log_message(self,*args):pass
-        def same_site(self):
-            host=self.headers.get('Host','')
-            if host not in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'):return False
-            if self.headers.get('Sec-Fetch-Site') in ('cross-site','same-site'):return False
-            origin=self.headers.get('Origin')
-            return origin in (None,'http://'+host)
+        def setup(self):
+            super().setup();self.connection.settimeout(15)
+        def same_site(self,*,post=False):
+            return server_mode.request_ok(self.headers,self.server.server_port,policy,post=post)
         def out(self,n,b,typ='application/json; charset=utf-8',*,cookie_header=None,attachment=None):
             if not isinstance(b,bytes):b=jd(b).encode()
             self.send_response(n);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)))
             self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cache-Control','no-store');self.send_header('Referrer-Policy','no-referrer')
             self.send_header('X-Frame-Options','DENY')
             self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+            if secure:self.send_header('Strict-Transport-Security','max-age=31536000')
             if cookie_header:self.send_header('Set-Cookie',cookie_header)
             if attachment:self.send_header('Content-Disposition','attachment; filename="'+attachment+'"')
             self.end_headers();self.wfile.write(b)
@@ -158,6 +160,8 @@ def serve(st,port):
             try:cfg,fp=private_access.config(st.work)
             except (ValueError,TypeError,KeyError,OSError):
                 self.out(503,{'error':'本机认证配置无法读取，请在本机检查'});return None
+            if secure and cfg is None:
+                self.out(503,{'error':'私人服务器必须保持登录保护；请管理员修复认证配置'});return None
             sid,csrf=access.current(self.headers.get('Cookie',''),fp)
             return cfg,fp,sid,csrf
         def do_GET(self):
@@ -174,17 +178,17 @@ def serve(st,port):
             if cred is None:return
             cfg,fp,sid,csrf=cred;new_cookie=None
             if cfg is None and sid is None:
-                sid,csrf=access.create(fp);new_cookie=private_access.cookie(sid)
+                sid,csrf=access.create(fp);new_cookie=private_access.cookie(sid,secure=secure)
             if path=='/api/access':
-                return self.out(200,{'authenticated':sid is not None,'password_required':cfg is not None,'remote_enabled':False},cookie_header=new_cookie)
+                return self.out(200,{'authenticated':sid is not None,'password_required':cfg is not None,'remote_enabled':False,'private_https':secure},cookie_header=new_cookie)
             if sid is None:return self.out(401,{'error':'请先登录'})
             if path=='/api/status':
-                return self.out(200,{'title':'Jason AI Studio','version':'0.8','token':csrf,'paid_enabled':False,'live_generation':False,'jobs':st.recent(),'password_required':cfg is not None,'remote_enabled':False},cookie_header=new_cookie)
+                return self.out(200,{'title':'Jason AI Studio','version':'0.9','token':csrf,'paid_enabled':False,'live_generation':False,'jobs':st.recent(),'password_required':cfg is not None,'remote_enabled':False,'private_https':secure},cookie_header=new_cookie)
             if path=='/api/platforms':return self.out(200,platform_profiles.catalog(st.work),cookie_header=new_cookie)
             if path=='/api/gpu-quota':
                 return self.out(200,gpu_quota.snapshot_status(st.work),cookie_header=new_cookie)
             if path=='/api/post-catalog':
-                try:return self.out(200,postdesk.catalog(),cookie_header=new_cookie)
+                try:return self.out(200,postdesk.catalog(st.work),cookie_header=new_cookie)
                 except (ValueError,OSError) as e:return self.out(400,{'error':str(e)[:180]})
             if path=='/api/assets':
                 with closing(st.connect()) as db:
@@ -206,7 +210,7 @@ def serve(st,port):
                 except KeyError:pass
             self.out(404,{'error':'不存在'})
         def do_POST(self):
-            if not self.same_site() or self.headers.get('Origin')!='http://'+self.headers.get('Host',''):
+            if not self.same_site(post=True):
                 return self.out(403,{'error':'请求未授权'})
             cred=self.credentials()
             if cred is None:return
@@ -226,19 +230,19 @@ def serve(st,port):
                     except RuntimeError:return self.out(429,{'error':'尝试过多，请稍后再试'})
                     if result is None:return self.out(401,{'error':'密码不正确'})
                     if sid:access.revoke(sid)
-                    return self.out(200,{'authenticated':True},cookie_header=private_access.cookie(result[0]))
+                    return self.out(200,{'authenticated':True},cookie_header=private_access.cookie(result[0],secure=secure))
                 if path=='/api/logout':
-                    access.revoke(sid);return self.out(200,{'ok':True},cookie_header=private_access.cookie(None))
+                    access.revoke(sid);return self.out(200,{'ok':True},cookie_header=private_access.cookie(None,secure=secure))
                 if path=='/api/platforms/config':return self.out(200,platform_profiles.save(st.work,body))
                 if path=='/api/gpu-quota/manual':return self.out(200,gpu_quota.save_verified_snapshot(st.work,body))
-                if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body))
+                if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body,st.work))
                 if path=='/api/jobs':return self.out(201,{'id':st.submit(body)})
                 if path=='/api/assets':return self.out(201,{'id':st.add_asset(base64.b64decode(body['data'],validate=True))})
                 if re.fullmatch(r'/api/jobs/[0-9a-f]{16}/retry',path):
                     st.retry(path.split('/')[3]);return self.out(200,{'ok':True})
                 return self.out(404,{'error':'不存在'})
             except (ValueError,TypeError,KeyError,OSError) as e:self.out(400,{'error':str(e)[:180]})
-    # No configurable bind address, proxy forwarding trust, or public listener.
+    # The backend never binds a public or private-network address itself.
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',port),H)
     stop=threading.Event()
     def worker():
@@ -246,13 +250,20 @@ def serve(st,port):
             if not st.run_step():stop.wait(.4)
     t=threading.Thread(target=worker,daemon=True);t.start()
     print('http://127.0.0.1:%d/'%srv.server_port,flush=True)
+    old_sig=None
+    if threading.current_thread() is threading.main_thread():
+        old_sig=signal.getsignal(signal.SIGTERM)
+        signal.signal(signal.SIGTERM,lambda *_:threading.Thread(target=srv.shutdown,daemon=True).start())
     try:srv.serve_forever()
-    finally:stop.set();srv.server_close();t.join(2)
+    finally:
+        stop.set();srv.server_close();t.join(2)
+        if old_sig is not None:signal.signal(signal.SIGTERM,old_sig)
 def main():
     p=argparse.ArgumentParser(description='Jason AI Studio: local dry-run. No rendering or cloud charges.')
     p.add_argument('--workspace',type=Path,default=ROOT/'workspace')
     sp=p.add_subparsers(dest='cmd',required=True)
     s=sp.add_parser('serve');s.add_argument('--port',type=int,default=18641)
+    s=sp.add_parser('serve-private');s.add_argument('--port',type=int,default=18641);s.add_argument('--origin',required=True)
     s=sp.add_parser('submit');s.add_argument('--prompt',required=True);s.add_argument('--backend',choices=BACKENDS,default='mock');s.add_argument('--mode',choices=MODES,default='t2v');s.add_argument('--ratio',choices=RATIOS,default='9:16');s.add_argument('--duration',type=int,default=5);s.add_argument('--resolution',type=int,choices=(720,1080),default=1080);s.add_argument('--fps',type=int,choices=(24,25,30,60),default=24);s.add_argument('--model',default='auto');s.add_argument('--ref',action='append',default=[])
     sp.add_parser('set-password');sp.add_parser('list');sp.add_parser('doctor');sp.add_parser('post-catalog')
     s=sp.add_parser('post-plan');s.add_argument('manifest')
@@ -262,7 +273,7 @@ def main():
     s=sp.add_parser('import-image');s.add_argument('path',type=Path)
     a=p.parse_args()
     if a.cmd in ('post-plan','post-catalog'):
-        try:result=postdesk.cli_file(a.manifest) if a.cmd=='post-plan' else postdesk.catalog()
+        try:result=postdesk.cli_file(a.manifest,a.workspace) if a.cmd=='post-plan' else postdesk.catalog(a.workspace)
         except (ValueError,TypeError,OSError) as exc:
             print('Post-production stopped: '+str(exc),file=sys.stderr);return 2
         print(json.dumps(result,ensure_ascii=False,indent=2));return 0
@@ -276,6 +287,17 @@ def main():
         except (OSError,ValueError) as exc:
             print(str(exc),file=sys.stderr);return 2
         print('工作室密码已修改；已有网页登录会话将失效。');return 0
+    if a.cmd=='serve-private':
+        try:
+            policy=server_mode.PrivatePolicy.parse(a.origin)
+            work=server_mode.private_workspace(a.workspace,ROOT)
+            cfg,_=private_access.config(work)
+            if cfg is None:raise server_mode.ServerPolicyError('请先设置私人服务器密码')
+            os.umask(0o077)
+            with server_mode.instance_lock(work):
+                return serve(Studio(work),a.port,policy)
+        except (ValueError,OSError,TypeError,KeyError) as exc:
+            print('Private startup refused: '+str(exc),file=sys.stderr);return 2
     st=Studio(a.workspace)
     if a.cmd=='serve':return serve(st,a.port)
     if a.cmd=='submit':result={'id':st.submit({k:getattr(a,k) for k in ('prompt','backend','mode','ratio','duration','resolution','fps','model')}|{'refs':a.ref})}

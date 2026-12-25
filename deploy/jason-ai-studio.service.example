@@ -1,0 +1,27 @@
+# EXAMPLE ONLY. Verify paths, dedicated user and systemd version before install.
+[Unit]
+Description=Jason AI Studio private planning service
+After=network.target
+[Service]
+Type=simple
+User=jason-studio
+Group=jason-studio
+WorkingDirectory=/opt/jason-ai-studio
+EnvironmentFile=/etc/jason-ai-studio/service.env
+ExecStart=/bin/sh /opt/jason-ai-studio/deploy/start-private.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/jason-ai-studio
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target
+
