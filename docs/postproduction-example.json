@@ -1,0 +1,20 @@
+{
+  "clips": [
+    {
+      "path": "clips/shot-1.mp4",
+      "start": 0,
+      "end": 2.5
+    },
+    {
+      "path": "clips/shot-2.mp4"
+    }
+  ],
+  "output": "exports/new-movie.mp4",
+  "aspect": "9:16",
+  "fps": 60,
+  "fit": "letterbox",
+  "interpolate": true,
+  "narration": null,
+  "music": null,
+  "subtitles": null
+}

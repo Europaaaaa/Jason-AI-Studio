@@ -1,0 +1,97 @@
+{
+  "version": 2,
+  "cloud_submission_enabled": false,
+  "providers": {
+    "bailian": {
+      "display": "阿里云百炼模型 API",
+      "transport": "hosted_async",
+      "model": "wan3.0",
+      "backend_output_fps": 30,
+      "generate_audio": false,
+      "task_window_hours": 24,
+      "guide": "https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference",
+      "capabilities": [
+        "t2v",
+        "i2v",
+        "flf",
+        "character"
+      ],
+      "release_gate": "需单独批准和报价，未接凭据"
+    },
+    "pai": {
+      "display": "阿里云 GPU（PAI）",
+      "transport": "private_workbench_comfyui",
+      "model": "Wan2.2-TI2V-5B",
+      "capabilities": [
+        "t2v",
+        "i2v"
+      ],
+      "guide": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "flf_workflow": "单独准备14B模板",
+      "release_gate": "需核账户地域、优惠池、硬盘、停机回收后方可部署"
+    },
+    "uyun": {
+      "display": "优云智算模型 API",
+      "transport": "hosted_async",
+      "model": "Wan2.6-I2V",
+      "durations_sec": [
+        5,
+        10,
+        15
+      ],
+      "resolutions": [
+        720,
+        1080
+      ],
+      "capabilities": [
+        "i2v"
+      ],
+      "guide": "https://www.compshare.cn/docs/modelverse/models/video_api/Wan-AI-Wan2.6-I2V",
+      "release_gate": "首图字段文档不一致，且需单独报价与批准"
+    },
+    "uyun_gpu": {
+      "transport": "private_comfyui",
+      "model": "Wan2.2 TI2V-5B（候选）",
+      "capabilities": [
+        "t2v",
+        "i2v"
+      ],
+      "guide": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "release_gate": "未接通；先核实独立预算、私有连接、工作流和权限，才能单独申请启用",
+      "display": "优云智算 GPU"
+    },
+    "autodl": {
+      "transport": "private_comfyui",
+      "model": "Wan2.2 TI2V-5B（候选）",
+      "capabilities": [
+        "t2v",
+        "i2v"
+      ],
+      "guide": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "release_gate": "未接通；先核实独立预算、私有连接、工作流和权限，才能单独申请启用",
+      "display": "AutoDL GPU"
+    },
+    "local_gpu": {
+      "transport": "private_comfyui",
+      "model": "Wan2.2 TI2V-5B（候选）",
+      "capabilities": [
+        "t2v",
+        "i2v"
+      ],
+      "guide": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "release_gate": "本机硬件、ComfyUI和模型、显存与工作流待实测",
+      "display": "本机 GPU"
+    },
+    "comfy_private": {
+      "transport": "private_comfyui",
+      "model": "Wan2.2 TI2V-5B（候选）",
+      "capabilities": [
+        "t2v",
+        "i2v"
+      ],
+      "guide": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+      "release_gate": "未接通；先核实独立预算、私有连接、工作流和权限，才能单独申请启用",
+      "display": "其他私有 ComfyUI"
+    }
+  }
+}
