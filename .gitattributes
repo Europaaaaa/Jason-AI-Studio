@@ -1,3 +1,4 @@
 # These two source files are compared byte-for-byte by the private photo installer.
 src/index.html text eol=lf
 src/ui.js text eol=lf
+src/workflows/* -text

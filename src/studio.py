@@ -11,6 +11,7 @@ import gpu_quota
 import platform_profiles
 import comfy_preflight
 import dubdesk
+import workflow_desk
 import server_mode
 import signal
 ROOT=Path(__file__).resolve().parents[1]
@@ -184,8 +185,8 @@ def serve(st,port,policy=None):
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
             path=urlparse(self.path).path
-            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css'):
-                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css')}[path]
+            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css','/workflow_view.js','/workflow_view.css'):
+                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css'),'/workflow_view.js':('workflow_view.js','text/javascript'),'/workflow_view.css':('workflow_view.css','text/css')}[path]
                 return self.out(200,(ROOT/'src'/file).read_bytes(),typ+'; charset=utf-8')
             # Fixed public photos only; user assets take the authenticated route.
             if path in ('/demo-assets/lake.jpg','/demo-assets/rain.jpg'):
@@ -222,6 +223,18 @@ def serve(st,port,policy=None):
                             if len(b)==r['sz'] and hashlib.sha256(b).hexdigest()==key:
                                 return self.out(200,b,{'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[r['ext']],cookie_header=new_cookie,attachment=f.name)
                     except OSError:pass
+            if path=='/api/workflow/catalog':
+                return self.out(200,workflow_desk.catalog(st),cookie_header=new_cookie)
+            workflow_route=re.fullmatch(r'/api/workflow/([0-9a-f]{16})(?:/(api|native))?',path)
+            if workflow_route:
+                try:
+                    key,fmt=workflow_route.groups()
+                    if fmt:
+                        name,body=workflow_desk.export(st,key,fmt)
+                        return self.out(200,body,'application/octet-stream',cookie_header=new_cookie,attachment=name)
+                    return self.out(200,workflow_desk.inspect(st,key),cookie_header=new_cookie)
+                except (ValueError,KeyError,OSError,TypeError,AssertionError):
+                    return self.out(400,{'error':'工作单不存在、参数不受支持或工作流校验失败'})
             dub_export=re.fullmatch(r'/api/dub-plans/([0-9a-f]{64})/(srt|json)',path)
             if dub_export:
                 try:

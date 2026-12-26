@@ -65,7 +65,8 @@ def main(root,source,backup):
     })
     baseline={n:digest(v) for n,v in old.items()}
     dubbing=dict(OLD, **{'index.html':'6d818d18461c4ae27a1f34b13c8e1b009ab48cac89fba0affe14bfbfc36f8f03','ui.js':'dc7716833a0e4ff261b80bdc446b97b0496a4411bc7ca9ea498fbf56417ebaa1'})
-    if baseline not in (OLD,rehearsal,dubbing): raise ValueError('Baseline mismatch; no changes')
+    workflow=dict(OLD, **{'index.html':'2e2233a6c43f950b54a61d0d90f916a5bf9a041474ca6838d92f6b89292a307d','ui.js':'5dd73d77d5798cf7ef7143b579cc0f787a238e94b5af5ef012a9c96401289e4d'})
+    if baseline not in (OLD,rehearsal,dubbing,workflow): raise ValueError('Baseline mismatch; no changes')
     photos={n:checked_file(source/n) for n in PHOTO}
     for n,v in photos.items():
         if digest(v)!=PHOTO[n]: raise ValueError(f'Unexpected photograph: {n}; no changes')
