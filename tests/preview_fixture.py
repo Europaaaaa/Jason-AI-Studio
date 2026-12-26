@@ -1,0 +1,26 @@
+"""Optional device-free UI test entry. Never touches installed Studio or real workspaces."""
+import argparse, hashlib, importlib.util, shutil, sys, tempfile
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+ap=argparse.ArgumentParser()
+ap.add_argument('--photos',type=Path,help="directory of the two already licensed/private overlay photos")
+args=ap.parse_args()
+def digest(b): return hashlib.sha256(b).hexdigest()
+with tempfile.TemporaryDirectory(prefix="studio-synthetic-") as td:
+    synthetic=Path(td)
+    source=root/'src'
+    if args.photos:
+        # Only these two named photography assets are read. No private configuration.
+        source=synthetic/'app'/'src'
+        shutil.copytree(root/'src',source,ignore=shutil.ignore_patterns('__pycache__'))
+        module=importlib.util.spec_from_file_location("restore",root/"deploy/restore-photo-samples.py")
+        photo=importlib.util.module_from_spec(module);module.loader.exec_module(photo)
+        for name,sha in photo.PHOTO.items():
+            blob=(args.photos/name).read_bytes()
+            if digest(blob)!=sha:raise ValueError("Approved sample hash mismatch")
+            (source/'demo-assets'/name).write_bytes(blob)
+        for name,subs in (('index.html',photo.HTML),('ui.js',photo.JS)):
+            p=source/name;p.write_bytes(photo.replaced(p.read_bytes(),subs))
+    sys.path.insert(0,str(source))
+    import studio
+    studio.serve(studio.Studio(synthetic/'workspace'),0)

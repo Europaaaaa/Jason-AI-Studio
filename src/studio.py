@@ -9,6 +9,7 @@ import postdesk
 import private_access
 import gpu_quota
 import platform_profiles
+import comfy_preflight
 import server_mode
 import signal
 ROOT=Path(__file__).resolve().parents[1]
@@ -33,6 +34,7 @@ class Studio:
         self.assets=self.work/'assets';self.assets.mkdir(exist_ok=True)
         self.db=self.work/'studio.sqlite3'
         with closing(self.connect()) as db:
+            db.execute(comfy_preflight.SCHEMA)
             db.executescript("""PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,created TEXT NOT NULL,spec TEXT NOT NULL,state TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0,attempts INTEGER NOT NULL DEFAULT 0,due INTEGER NOT NULL DEFAULT 0,lease TEXT,lease_until INTEGER,last_error TEXT);
             CREATE TABLE IF NOT EXISTS assets(id TEXT PRIMARY KEY,ext TEXT NOT NULL,sz INTEGER NOT NULL);
@@ -88,6 +90,8 @@ class Studio:
             if not r:raise KeyError('任务不存在')
             v=dict(r);v['spec']=json.loads(v['spec']);v['checkpoints']=[json.loads(i[0]) for i in db.execute('SELECT payload FROM checkpoints WHERE job=? ORDER BY step',(job,))]
             v['provider_plan']=describe(v['spec'])
+            if v['spec']['backend']=='pai':
+                v['comfy_rehearsal']=comfy_preflight.view(self,v)
             return v
     def recent(self):
         with closing(self.connect()) as db:return [dict(x) for x in db.execute('SELECT id,created,state,stage,attempts FROM jobs ORDER BY rowid DESC LIMIT 50')]
@@ -179,8 +183,8 @@ def serve(st,port,policy=None):
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
             path=urlparse(self.path).path
-            if path in ('/','/ui.js','/ui.css'):
-                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css')}[path]
+            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css'):
+                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css')}[path]
                 return self.out(200,(ROOT/'src'/file).read_bytes(),typ+'; charset=utf-8')
             # Fixed public photos only; user assets take the authenticated route.
             if path in ('/demo-assets/lake.jpg','/demo-assets/rain.jpg'):
@@ -217,6 +221,16 @@ def serve(st,port,policy=None):
                             if len(b)==r['sz'] and hashlib.sha256(b).hexdigest()==key:
                                 return self.out(200,b,{'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[r['ext']],cookie_header=new_cookie,attachment=f.name)
                     except OSError:pass
+            recipe_path=re.fullmatch(r'/api/jobs/([0-9a-f]{16})/comfy-rehearsal/plan',path)
+            if recipe_path:
+                try:
+                    spec=st.job(recipe_path.group(1))['spec']
+                    graph=comfy_preflight.recipe(spec,comfy_preflight.checked_ref(st,spec['refs'],verify=True))
+                    return self.out(200,{'simulation_only':True,'submitted':False,'mode':spec['mode'],
+                        'template_sha256':comfy_preflight.SOURCE,'graph_sha256':comfy_preflight.fingerprint(graph),
+                        'delivery':{k:spec[k] for k in ('ratio','duration','fps','resolution')},'prompt':graph},cookie_header=new_cookie)
+                except KeyError:return self.out(404,{'error':'工作单不存在'})
+                except (ValueError,OSError):return self.out(400,{'error':'此工作单当前不能预检'})
             if re.fullmatch(r'/api/jobs/[0-9a-f]{16}',path):
                 try:return self.out(200,st.job(path.rsplit('/',1)[-1]),cookie_header=new_cookie)
                 except KeyError:pass
@@ -248,6 +262,9 @@ def serve(st,port,policy=None):
                 if path=='/api/platforms/config':return self.out(200,platform_profiles.save(st.work,body))
                 if path=='/api/gpu-quota/manual':return self.out(200,gpu_quota.save_verified_snapshot(st.work,body))
                 if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body,st.work))
+                route=re.fullmatch(r'/api/jobs/([0-9a-f]{16})/comfy-rehearsal/(start|cancel)',path)
+                if route:
+                    return self.out(200,comfy_preflight.act(st,*route.groups(),body))
                 if path=='/api/jobs':return self.out(201,{'id':st.submit(body)})
                 if path=='/api/assets':return self.out(201,{'id':st.add_asset(base64.b64decode(body['data'],validate=True))})
                 if re.fullmatch(r'/api/jobs/[0-9a-f]{16}/retry',path):

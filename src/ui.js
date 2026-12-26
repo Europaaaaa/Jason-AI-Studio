@@ -21,7 +21,7 @@ function renderBoard(x){
   if(ep)summary.append(node('span',ep.width_height.join(' × ')+' · '+ep.fps+' fps · 未渲染','sv-delivery'));
   const reuseBtn=node('button','复用工作单','minor sv-reuse');reuseBtn.type='button';reuseBtn.onclick=()=>reuseJob(x);summary.append(reuseBtn);
   display.append(summary);
-  if(x.state==='blocked'){display.append(node('p','所选平台未接通 · 预算0元 · 未提交生成任务','sv-boardnotice'));for(const issue of (x.provider_plan?.incompatible||[])){display.append(node('p',issue,'sv-boardnotice'));}return;}
+  if(x.state==='blocked'){display.append(node('p','所选平台未接通 · 预算0元 · 未提交生成任务','sv-boardnotice'));window.drawComfyRehearsal?.(display,x);for(const issue of (x.provider_plan?.incompatible||[])){display.append(node('p',issue,'sv-boardnotice'));}return;}
   if(shots.length){
     const detail=node('div',null,'sv-shotdetail'),track=node('div',null,'sv-shottrack');track.setAttribute('aria-label','选择分镜');
     const show=(shot,updateMonitor=true)=>{

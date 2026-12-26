@@ -56,8 +56,15 @@ def atomic(p, content):
 def main(root,source,backup):
     src=root/'src'
     old={n:checked_file(src/n) for n in OLD}
-    for n,v in old.items():
-        if digest(v)!=OLD[n]: raise ValueError(f'Baseline mismatch: {n}; no changes')
+    # Preserve the known local preflight revision as well as the original 0.9 page;
+    # never accept arbitrary/mixed HTML, JS or image revisions.
+    rehearsal = dict(OLD)
+    rehearsal.update({
+        'index.html':'7883feace9890fc1e0db9b08615f99cc4c8a3c9dc73bf440a94970c85dcbaa75',
+        'ui.js':'882a281454415f311f91b417c988bd9c844dbef82e938d83984ab3153811bdad',
+    })
+    baseline={n:digest(v) for n,v in old.items()}
+    if baseline not in (OLD,rehearsal): raise ValueError('Baseline mismatch; no changes')
     photos={n:checked_file(source/n) for n in PHOTO}
     for n,v in photos.items():
         if digest(v)!=PHOTO[n]: raise ValueError(f'Unexpected photograph: {n}; no changes')
@@ -66,7 +73,7 @@ def main(root,source,backup):
     backup.mkdir(mode=0o700,parents=False,exist_ok=False)
     for n in old:
         q=backup/n;q.parent.mkdir(mode=0o700,exist_ok=True);shutil.copy2(src/n,q)
-        if digest(q.read_bytes())!=OLD[n]: raise RuntimeError('Backup verification failed')
+        if digest(q.read_bytes())!=baseline[n]: raise RuntimeError('Backup verification failed')
     done=[]
     try:
         for n,data in newer.items():
