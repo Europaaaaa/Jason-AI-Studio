@@ -67,3 +67,14 @@ deploy/service.env
 private-data/
 private-backups/
 test-artifacts/
+
+# Local private Windows connection and browser artifacts
+/clients/windows/private/
+/clients/windows/runtime/
+/clients/windows/browser-profile/
+/clients/windows/browser-test-profile/
+/clients/windows/studio-origin.txt
+/clients/windows/*.exe
+/clients/windows/*.log
+/clients/windows/*.err
+/clients/windows/health-result.txt
