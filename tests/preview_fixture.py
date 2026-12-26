@@ -4,6 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 ap=argparse.ArgumentParser()
 ap.add_argument('--photos',type=Path,help="directory of the two already licensed/private overlay photos")
+ap.add_argument('--probe-fixture',action='store_true')
 args=ap.parse_args()
 def digest(b): return hashlib.sha256(b).hexdigest()
 with tempfile.TemporaryDirectory(prefix="studio-synthetic-") as td:
@@ -23,4 +24,10 @@ with tempfile.TemporaryDirectory(prefix="studio-synthetic-") as td:
             p=source/name;p.write_bytes(photo.replaced(p.read_bytes(),subs))
     sys.path.insert(0,str(source))
     import studio
-    studio.serve(studio.Studio(synthetic/'workspace'),0)
+    work=studio.Studio(synthetic/'workspace')
+    if args.probe_fixture:
+        from bridge_fixture import mock
+        with mock(delay_repeat=True) as (port,_,_):
+            print("MOCK COMFY PORT "+str(port),flush=True)
+            studio.serve(work,0,probe_port=port)
+    else:studio.serve(work,0)

@@ -12,6 +12,7 @@ import platform_profiles
 import comfy_preflight
 import dubdesk
 import workflow_desk
+import comfy_bridge
 import server_mode
 import signal
 ROOT=Path(__file__).resolve().parents[1]
@@ -142,7 +143,7 @@ class Studio:
             db.execute('BEGIN IMMEDIATE')
             if not db.execute("UPDATE jobs SET state='queued',attempts=0,last_error=NULL,due=0 WHERE id=? AND state='failed'",(job,)).rowcount:raise ValueError('只有演练失败任务可以重试；付费任务不接受重试')
             self.log(db,job,'manual_retry','resume checkpoint');db.commit()
-def serve(st,port,policy=None):
+def serve(st,port,policy=None,*,probe_port=None):
     secure=policy is not None
     password_access=private_access.Access(st.work,secure=secure)
     # Device mode is impossible without explicit private HTTPS configuration.
@@ -185,8 +186,8 @@ def serve(st,port,policy=None):
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
             path=urlparse(self.path).path
-            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css','/workflow_view.js','/workflow_view.css'):
-                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css'),'/workflow_view.js':('workflow_view.js','text/javascript'),'/workflow_view.css':('workflow_view.css','text/css')}[path]
+            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css','/workflow_view.js','/workflow_view.css','/bridge_view.js','/bridge_view.css'):
+                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css'),'/workflow_view.js':('workflow_view.js','text/javascript'),'/workflow_view.css':('workflow_view.css','text/css'),'/bridge_view.js':('bridge_view.js','text/javascript'),'/bridge_view.css':('bridge_view.css','text/css')}[path]
                 return self.out(200,(ROOT/'src'/file).read_bytes(),typ+'; charset=utf-8')
             # Fixed public photos only; user assets take the authenticated route.
             if path in ('/demo-assets/lake.jpg','/demo-assets/rain.jpg'):
@@ -223,6 +224,7 @@ def serve(st,port,policy=None):
                             if len(b)==r['sz'] and hashlib.sha256(b).hexdigest()==key:
                                 return self.out(200,b,{'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[r['ext']],cookie_header=new_cookie,attachment=f.name)
                     except OSError:pass
+            if path=='/api/workflow/bridge':return self.out(200,bridge.config(),cookie_header=new_cookie)
             if path=='/api/workflow/catalog':
                 return self.out(200,workflow_desk.catalog(st),cookie_header=new_cookie)
             workflow_route=re.fullmatch(r'/api/workflow/([0-9a-f]{16})(?:/(api|native))?',path)
@@ -282,6 +284,13 @@ def serve(st,port,policy=None):
                 if path=='/api/platforms/config':return self.out(200,platform_profiles.save(st.work,body))
                 if path=='/api/gpu-quota/manual':return self.out(200,gpu_quota.save_verified_snapshot(st.work,body))
                 if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body,st.work))
+                probe_start=re.fullmatch(r'/api/workflow/bridge/start/([0-9a-f]{16})',path)
+                if probe_start:
+                    key=probe_start.group(1)
+                    graph=workflow_desk.inspect(st,key)["prompt"]
+                    return self.out(200,bridge.start(graph,key,body))
+                probe_cancel=re.fullmatch(r'/api/workflow/bridge/cancel/([0-9a-f]{32})',path)
+                if probe_cancel:return self.out(200,bridge.cancel(probe_cancel.group(1),body))
                 if path=='/api/dub-plan':return self.out(200,dubdesk.plan(body))
                 if path=='/api/dub-save':return self.out(200,dubdesk.save(body,st.work))
                 route=re.fullmatch(r'/api/jobs/([0-9a-f]{16})/comfy-rehearsal/(start|cancel)',path)
@@ -295,6 +304,8 @@ def serve(st,port,policy=None):
             except (ValueError,TypeError,KeyError,OSError) as e:self.out(400,{'error':str(e)[:180]})
     # The backend never binds a public or private-network address itself.
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',port),H)
+    try:bridge=comfy_bridge.Probe(st.work,probe_port,srv.server_port)
+    except Exception:srv.server_close();raise
     stop=threading.Event()
     def worker():
         while not stop.is_set():
@@ -307,14 +318,14 @@ def serve(st,port,policy=None):
         signal.signal(signal.SIGTERM,lambda *_:threading.Thread(target=srv.shutdown,daemon=True).start())
     try:srv.serve_forever()
     finally:
-        stop.set();srv.server_close();t.join(2)
+        stop.set();bridge.stop();srv.server_close();t.join(2)
         if old_sig is not None:signal.signal(signal.SIGTERM,old_sig)
 def main():
     p=argparse.ArgumentParser(description='Jason AI Studio: local dry-run. No rendering or cloud charges.')
     p.add_argument('--workspace',type=Path,default=ROOT/'workspace')
     sp=p.add_subparsers(dest='cmd',required=True)
-    s=sp.add_parser('serve');s.add_argument('--port',type=int,default=18641)
-    s=sp.add_parser('serve-private');s.add_argument('--port',type=int,default=18641);s.add_argument('--origin',required=True)
+    s=sp.add_parser('serve');s.add_argument('--port',type=int,default=18641);s.add_argument('--comfy-probe-port',type=int)
+    s=sp.add_parser('serve-private');s.add_argument('--port',type=int,default=18641);s.add_argument('--origin',required=True);s.add_argument('--comfy-probe-port',type=int)
     s=sp.add_parser('submit');s.add_argument('--prompt',required=True);s.add_argument('--backend',choices=BACKENDS,default='mock');s.add_argument('--mode',choices=MODES,default='t2v');s.add_argument('--ratio',choices=RATIOS,default='9:16');s.add_argument('--duration',type=int,default=5);s.add_argument('--resolution',type=int,choices=(720,1080),default=1080);s.add_argument('--fps',type=int,choices=(24,25,30,60),default=24);s.add_argument('--model',default='auto');s.add_argument('--ref',action='append',default=[])
     sp.add_parser('set-password');sp.add_parser('list');sp.add_parser('doctor');sp.add_parser('post-catalog')
     s=sp.add_parser('post-plan');s.add_argument('manifest')
@@ -346,11 +357,11 @@ def main():
             if cfg is None:raise server_mode.ServerPolicyError('请先设置私人服务器密码')
             os.umask(0o077)
             with server_mode.instance_lock(work):
-                return serve(Studio(work),a.port,policy)
+                return serve(Studio(work),a.port,policy,probe_port=a.comfy_probe_port)
         except (ValueError,OSError,TypeError,KeyError) as exc:
             print('Private startup refused: '+str(exc),file=sys.stderr);return 2
     st=Studio(a.workspace)
-    if a.cmd=='serve':return serve(st,a.port)
+    if a.cmd=='serve':return serve(st,a.port,probe_port=a.comfy_probe_port)
     if a.cmd=='submit':result={'id':st.submit({k:getattr(a,k) for k in ('prompt','backend','mode','ratio','duration','resolution','fps','model')}|{'refs':a.ref})}
     elif a.cmd=='list':result=st.recent()
     elif a.cmd=='status':result=st.job(a.id)

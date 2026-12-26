@@ -1,0 +1,7 @@
+.bridge-card{border:1px solid #3b485c;background:#21262f;padding:15px;border-radius:9px;margin-top:14px;min-width:0}
+.bridge-card h3{margin:0 0 9px;font-size:16px;color:#cbe0ff}.bridge-head{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+.bridge-card p{margin:.3em 0 .6em}.bridge-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;padding:6px 0;font-size:12px;line-height:1.5;border-bottom:1px solid #3b4351;overflow-wrap:anywhere}
+.bridge-row span{color:#c0c9d7}.bridge-row strong{font-weight:600}.bridge-row.missing strong,.bridge-row.failed strong{color:#ffc4a1}.bridge-row.present strong,.bridge-row.done strong{color:#bddeff}
+.bridge-actions{display:flex;gap:8px;flex-wrap:wrap}.bridge-actions button{margin:0;min-height:38px}
+#bridge-rows{max-height:300px;overflow:auto;padding-right:3px}.bridge-note{font-size:12px;color:#b3bdca;line-height:1.5}
+@media(min-width:980px){#bridge-card{max-width:100%}}

@@ -65,10 +65,10 @@
    if(!ready||panel.hidden)return;
    try{
      const old=picker.value,d=await api('/api/workflow/catalog');picker.replaceChildren();
-     if(!d.length){picker.append(node('option','请先在导演台新建 PAI 5 秒工作单'));message.textContent='工作单暂缺。先在导演台建立文生视频或图生视频工作单，再查看真实节点。';return}
+     if(!d.length){picker.append(node('option','请先在导演台新建 PAI 5 秒工作单'));message.textContent='工作单暂缺。先在导演台建立文生视频或图生视频工作单，再查看真实节点。';window.refreshBridge?.();return}
      d.forEach(j=>{const o=node('option',j.shot_id+' · '+j.prompt.slice(0,30));o.value=j.id;picker.append(o)});
      if(d.some(j=>j.id===old))picker.value=old;
-     await load();
+     await load();window.refreshBridge?.();
    }catch(e){message.textContent=e.message}
  };
  if(!panel.hidden&&ready)window.loadFlowCatalog();
