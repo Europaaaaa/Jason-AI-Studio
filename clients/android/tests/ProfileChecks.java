@@ -1,0 +1,8 @@
+package app.studio.privateworkbench;
+import java.nio.file.*;import java.util.*;
+public class ProfileChecks {
+ static String base(){return "proxies:\n- name: Jason-Studio-Private\n  type: wireguard\n  server: 198.51.100.7\n  port: 51820\n  ip: 192.0.2.2\n  private-key: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\n  public-key: "+Profile.PIN+"\n  allowed-ips:\n  - 192.0.2.1/32\n  mtu: 1280\nhosts:\n  "+Profile.HOST+": 192.0.2.1\n";}
+ static void no(String s)throws Exception{try{Profile.parse(s);}catch(java.io.IOException good){return;}throw new Exception("Rejected expected");}
+ public static void main(String[] args)throws Exception{String s=base();String c=Profile.parse(s).render(18771);if(!c.contains("DST-PORT,443")||!c.contains("MATCH,REJECT")||!c.contains("allow-lan: false"))throw new Error();Profile.parse(s.replace("192.0.2.2","192.0.2.4"));for(String bad:new String[]{s.replace("192.0.2.2","192.0.2.3"),s.replace("192.0.2.1/32","0.0.0.0/0"),s.replace("198.51.100.7","otherhost"),s.replace("51820","50000"),s.replace(Profile.PIN,"invalid"),s.replace("192.0.2.1/32","192.0.2.1/32\n  - 20.0.0.1/32"),s.replace(Profile.HOST,"sample.invalid"),s.replace("wireguard","http"),s+s,s.replace("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","<none>")})no(bad);
+ for(String f:args){try(java.io.InputStream in=Files.newInputStream(Paths.get(f))){Profile.parse(Profile.read(in));}System.out.println("Existing private profile: parse PASS (no key emitted)");}
+ Files.write(Paths.get("out/synthetic.yml"),c.getBytes("UTF-8"));System.out.println("2 positive 10 negative and mandatory transport restrictions PASS");}}

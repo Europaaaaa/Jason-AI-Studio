@@ -1,0 +1,12 @@
+out/
+deps/
+*.apk
+*.idsig
+*.p12
+*.keystore
+*.jks
+*.yaml
+*.yml
+*.dpapi
+*.log
+local.properties

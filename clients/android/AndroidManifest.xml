@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.studio.privateworkbench" android:versionName="1.0.0-test1" android:versionCode="1">
+<uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/>
+<application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Jason Studio" android:icon="@drawable/studio" android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true" android:resizeableActivity="true" android:hardwareAccelerated="true" android:supportsRtl="true">
+<activity android:name=".Main" android:exported="true" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+</application></manifest>
