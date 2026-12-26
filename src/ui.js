@@ -155,11 +155,13 @@ logout.onclick=async()=>{try{await api('/api/logout',{});location.reload();}catc
 const quotaForm=document.querySelector('#quota-form'),quotaEdit=document.querySelector('#quota-edit');
 let quotaState=null,quotaBusy=false;
 function quotaText(id,text){document.getElementById(id).textContent=text;}
+function quotaBadge(text){const el=document.querySelector('.quota-chip');if(el)el.textContent=text;}
 function quotaPaint(q,fill=false){
     quotaState=q;const r=q.snapshot;
+    quotaBadge(q.connection==='api_synced'?'额度已同步':q.connection==='api_stale'?'记录已过期':r?'手动记录':'未接通');
     quotaText('quota-device',q.device||'GPU型号待核实');
     quotaText('quota-source',q.source||'控制台月度用量');
-    quotaText('quota-label',q.is_current_month?'最近核实账面余额':(r?'历史月份账面余额':'最近核实账面余额'));
+    quotaText('quota-label',q.connection==='api_synced'?'自动同步账面余额':q.connection==='api_stale'?'上次API记录 · 已过期':(q.is_current_month?'最近核实账面余额':(r?'历史月份账面余额':'最近核实账面余额')));
     quotaText('quota-value',r&&q.remaining_cu!==null?q.remaining_cu+' CU':'未知');
     const mins=q.estimated_minutes;
     quotaText('quota-hours',Number.isSafeInteger(mins)&&mins>=0?'约 '+Math.floor(mins/60)+' 小时 '+(mins%60)+' 分':'未知');
@@ -175,7 +177,7 @@ function quotaPaint(q,fill=false){
 async function refreshGpuQuota(fill=false){
     if(!ready||quotaBusy)return;quotaBusy=true;
     try{quotaPaint(await api('/api/gpu-quota'),fill);}
-    catch(e){quotaText('quota-value','未知');quotaText('quota-hours','未知');quotaText('quota-note','无法读取本机核实记录，实际余额未知。');}
+    catch(e){quotaBadge('查询失败');quotaText('quota-value','未知');quotaText('quota-hours','未知');quotaText('quota-note','无法读取本机核实记录，实际余额未知。');}
     finally{quotaBusy=false;}
 }
 quotaEdit.addEventListener('toggle',()=>{if(quotaEdit.open&&!quotaState)refreshGpuQuota(true);});
@@ -186,7 +188,7 @@ quotaForm.onsubmit=async e=>{
         if(checked.length===16)checked+=':00';
         const data={checked_at:checked+'+08:00',limit_cu:f.limit_cu.value.trim(),used_cu:f.used_cu.value.trim(),rate_cu_per_hour:f.rate_cu_per_hour.value.trim()||null,confirmed:f.confirmed.checked};
         quotaPaint(await api('/api/gpu-quota/manual',data),true);
-        msg.textContent='已保存控制台核实记录，未连接云端。';
+        msg.textContent='已保存控制台核实记录。';
     }catch(err){msg.textContent=err.message;}finally{b.disabled=false;}
 };
 setInterval(()=>{if(!quotaEdit.open)refreshGpuQuota(false);},60000);
