@@ -1,0 +1,99 @@
+/* Studio light workbench. Only palette and restrained typography; no new business logic. */
+html{color-scheme:light;background:#f6f7f9}
+body.sv6.sv-light{--bg:#f6f7f9;--panel:#fff;--paper:#172033;--mute:#536174;--key:#245eb9;--line:#dbe1e8;--soft:#f4f6f9;--blue-wash:#eaf1fc;background:var(--bg);color:var(--paper)}
+.sv-light > header{background:#fff;border-color:#dfe4ea}
+.sv-light .wordmark b,.sv-light .wordmark .logo,.sv-light .wordmark span{color:#172033}
+.sv-light .live{color:#4d5c71}.sv-light .live i{background:#5684c6}
+.sv-light header .desk-switch a{color:#536174}
+.sv-light header .desk-switch a[aria-current=page]{color:#2156a6;border-color:#3978d1;background:#f4f7fc}
+.sv-light .sv-mode,.sv-light .quiet{color:#566579}
+.sv-light .panel,.sv-light .sv-monitor{background:#fff;border-color:#dce2e9;box-shadow:0 1px 2px #2536490a}
+.sv-light h1,.sv-light .sectiontitle h2,.sv-light .sv-monitor h2{color:#192337}
+.sv-light .sectiontitle>span,.sv-light .sv-workrail .sectiontitle span,.sv-light .sv-board .sectiontitle span{color:#536174}
+.sv-light label,.sv-light legend{color:#344258}.sv-light label small,.sv-light .sv-assetnote{color:#5f6d80}
+.sv-light input,.sv-light select,.sv-light textarea{background:#fff;color:#1d2838;border-color:#c9d2de}
+.sv-light textarea::placeholder,.sv-light input::placeholder{color:#667488}
+.sv-light input::file-selector-button{background:#f0f3f7;border:1px solid #c7d1df;color:#25364f}
+.sv-light input:focus,.sv-light textarea:focus,.sv-light select:focus,.sv-light button:focus-visible,.sv-light a:focus-visible,.sv-light #accessgate :is(input,button):focus-visible{outline-color:#3978d1}
+.sv-light .minor,.sv-light #sv-new{background:#fff;border-color:#c9d2de;color:#293c56}
+.sv-light .minor:hover:not(:disabled),.sv-light #sv-new:hover{background:#eef3fa;border-color:#9fb7d7}
+.sv-light .primary{background:#2d66b8;border-color:#2d66b8;color:#fff;font-weight:650}
+.sv-light .primary:hover:not(:disabled){background:#23579f}
+.sv-light .primary:disabled,.sv-light .minor:disabled{opacity:.55}
+.sv-light #download-ref,.sv-light #sv-draft{color:#225eae}
+.sv-light #result,.sv-light #queue,.sv-light #msg,.sv-light #filelist,.sv-light #post-msg,.sv-light #post-spec,.sv-light #post-steps{color:#36465c}
+.sv-light .sv-monitorbar,.sv-light .sv-monitorfoot,.sv-light .sv-samples{background:#fff;border-color:#dae2eb}
+.sv-light .sv-viewicon,.sv-light .sv-viewicon:after{border-color:#63738b}
+.sv-light #sv-source,.sv-light #sv-credit,.sv-light .sv-note,.sv-light .sv-monitorfoot span{color:#526174}
+.sv-light .sv-monitorfoot b{color:#21314b}.sv-light .sv-monitorfoot>div{border-color:#dce2e9}
+.sv-light .sv-samples button{background:#f6f8fb;border-color:#d1dce9;color:#3c4c60}
+.sv-light .sv-samples button[aria-pressed=true]{color:#22559c;border-color:#8fafd9;background:#eaf1fc}
+.sv-light .sv-samples button:hover:not(:disabled){background:#e7eef8}.sv-light .sv-samples button img{filter:none}
+.sv-light .job{background:#fff;border-color:#dce4ed;color:#24344c}
+.sv-light .job[aria-pressed=true]{background:#eaf1fc;border-color:#98b0d3;border-left-color:#3674c9}
+.sv-light .sv-jobhead time,.sv-light .job .status{color:#55677d}
+.sv-light .job .status[data-state=done]{color:#265d95}
+.sv-light .job .status[data-state=failed]{color:#a54736}.sv-light .job .status[data-state=blocked]{color:#536174}
+.sv-light progress{accent-color:#4e85cc}
+.sv-light progress::-webkit-progress-bar{background:#e5ebf3}
+.sv-light progress::-webkit-progress-value{background:#568bd2}
+.sv-light .sv-shotcard{background:#fff;border-color:#d4deea;color:#24344a}
+.sv-light .sv-shotcard[aria-pressed=true]{border-color:#4f83c9;box-shadow:0 0 0 1px #4f83c9;background:#eff4fc}
+.sv-light .sv-shotcard:hover{border-color:#8ca8cd}
+.sv-light .sv-shotplaceholder{background:#eff2f6;color:#63728a;border-color:#d5dce6}
+.sv-light .sv-smallframe{border-color:#7888a0}
+.sv-light .sv-shotdur,.sv-light .sv-detailtime,.sv-light .sv-delivery,.sv-light .sv-boardprompt,.sv-light .sv-shothelp,.sv-light .sv-boardnotice{color:#526174}
+.sv-light .sv-shotdetail{border-color:#dce2e9}.sv-light .sv-detailnum{color:#215aab}.sv-light .sv-detailtext{color:#243650}
+.sv-light .sv-shottrack{scrollbar-color:#a8b7c9 #eef2f7}
+.sv-light #filelist button{background:#eaf1fa;color:#264772}
+.sv-light .localpath,.sv-light pre{background:#f3f6fa;color:#2d405b}
+.sv-light .localpath span,.sv-light .localpath code,.sv-light .badge,.sv-light summary{color:#225caa}
+.sv-light .cliprow,.sv-light fieldset,.sv-light .shot{border-color:#d5dfe9}
+.sv-light .shot small{color:#435b7a}
+.sv-light .checkline input{accent-color:#2f66b4}
+.sv-light footer{border-color:#dbe2eb;color:#58667c}
+.sv-light #accessgate{background:#fff;border-color:#d2dce7;box-shadow:0 12px 40px #2a436918}
+.sv-light #accessgate #loginmsg{color:#526175}
+.sv-light .quota-card{background:#fff;border-color:#d5dfeb;color:#34465e}
+.sv-light .quota-title{color:#172033}.sv-light .quota-chip{border-color:#c1d4ee;color:#254f85;background:#edf4ff}
+.sv-light .quota-info>div:not(.quota-title),.sv-light .quota-metric small,.sv-light .quota-metric>span{color:#56667e}
+.sv-light .quota-metric{border-color:#dce4ef}.sv-light .quota-metric strong{color:#2562b4}
+.sv-light #quota-hours{color:#172b48}
+.sv-light .quota-side .quota-warning{color:#865a1d}
+.sv-light .quota-edit summary{color:#265b9d;border-color:#c2d5ec}
+.sv-light .quota-edit form{background:#f4f7fb;border:1px solid #dce6f3}.sv-light .quota-message{color:#2a558c}
+.sv-light .platform-panel,.sv-light .platform-row{border-color:#dce3ee}
+.sv-light .platform-panel summary,.sv-light #platform-message,.sv-light .platform-status{color:#2a5b9b}
+.sv-light .platform-panel summary span,.sv-light .platform-panel .platform-note,.sv-light .platform-panel small{color:#52667d}
+.sv-light .platform-row{color:#2a3c56}
+.sv-light .comfy-card,.sv-light .bridge-card{background:#f7f9fc;border-color:#cad8ea;color:#23354e}
+.sv-light .comfy-top h3,.sv-light .bridge-card h3{color:#21344f}
+.sv-light .comfy-state{background:#e4eefb;color:#265a9c}
+.sv-light .comfy-state[data-state="done"]{background:#e8f2ff;color:#24578e}
+.sv-light .comfy-model,.sv-light .comfy-note,.sv-light .bridge-note,.sv-light .bridge-row span{color:#53677f}
+.sv-light .comfy-steps,.sv-light .bridge-row{border-color:#d6e0ed}
+.sv-light .comfy-steps span{color:#50647e}.sv-light .comfy-proof summary{color:#265da5}
+.sv-light .bridge-row.present strong,.sv-light .bridge-row.done strong{color:#225d9e}
+.sv-light .bridge-row.missing strong,.sv-light .bridge-row.failed strong{color:#984a24}
+.sv-light .dub-cue,.sv-light .flow-next-item{background:#f8fafd;border-color:#d6e0ec}
+.sv-light .dub-hint,.sv-light .flow-small,.sv-light .flow-meta p,.sv-light .flow-next-item small{color:#52647d}
+.sv-light .dub-summary{background:#eff5ff;border:1px solid #d5e3fa}
+.sv-light .dub-total{color:#1e4e96}.sv-light .dub-track{border-color:#dfe6ef}
+.sv-light .dub-time{color:#435d7b}
+.sv-light .dub-meter rect:first-child{fill:#e5ebf4}
+.sv-light .dub-meter rect:last-child{fill:#5186ce}
+.sv-light #flow-graph{background:#f4f6f9;border-color:#cdd8e7;scrollbar-color:#a8b7c9 #f0f3f7}
+.sv-light #flow-grid circle{fill:#c7d1df}
+.sv-light .flow-column{fill:#50647d}.sv-light .flow-wire{stroke:#577eae}
+.sv-light .flow-node-body{fill:#fff;stroke:#aebfd5}.sv-light .flow-node-head{fill:#e7eef9}
+.sv-light .flow-node[aria-pressed=true] .flow-node-body,.sv-light .flow-node:focus-visible .flow-node-body{stroke:#3472c5}
+.sv-light .flow-node[aria-pressed=true] .flow-node-head{fill:#d8e8fc}
+.sv-light .flow-node-title{fill:#172d49}.sv-light .flow-id,.sv-light .flow-type,.sv-light .flow-port-label,.sv-light .flow-output{fill:#4d6888}
+.sv-light .flow-port{fill:#588bc9;stroke:#e7f0ff}
+.sv-light #flow-inspector{background:#fff;border-color:#d2dfed;box-shadow:0 1px 4px #26365008}
+.sv-light #flow-inspector h4,.sv-light .flow-field span{color:#526984}.sv-light .flow-field{border-color:#dce5f0}
+.sv-light .sv-stage,.sv-light .sv-stage .sv-art,.sv-light .sv-stage[data-preview=shot],.sv-light .sv-shotref{background:#10141b}
+.sv-light .sv-emptyframe{color:#e1e7f0}.sv-light .sv-emptyframe small{color:#b8c3d2}
+.sv-light input[type="date"],.sv-light input[type="datetime-local"]{color-scheme:light}
+@media(max-width:800px){.sv-light .sv-heading h1{font-size:25px}.sv-light .panel{border-radius:10px}}
+@media(max-width:390px){.sv-light header .desk-switch a{font-size:12px;padding-inline:5px}}

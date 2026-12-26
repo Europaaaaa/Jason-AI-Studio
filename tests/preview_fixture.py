@@ -5,6 +5,7 @@ root=Path(__file__).resolve().parents[1]
 ap=argparse.ArgumentParser()
 ap.add_argument('--photos',type=Path,help="directory of the two already licensed/private overlay photos")
 ap.add_argument('--probe-fixture',action='store_true')
+ap.add_argument('--test-login',action='store_true')
 args=ap.parse_args()
 def digest(b): return hashlib.sha256(b).hexdigest()
 with tempfile.TemporaryDirectory(prefix="studio-synthetic-") as td:
@@ -25,6 +26,9 @@ with tempfile.TemporaryDirectory(prefix="studio-synthetic-") as td:
     sys.path.insert(0,str(source))
     import studio
     work=studio.Studio(synthetic/'workspace')
+    if args.test_login:
+        import private_access
+        private_access.set_password(work.work,'fixture-only-password')
     if args.probe_fixture:
         from bridge_fixture import mock
         with mock(delay_repeat=True) as (port,_,_):

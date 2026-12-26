@@ -186,8 +186,8 @@ def serve(st,port,policy=None,*,probe_port=None):
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
             path=urlparse(self.path).path
-            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css','/workflow_view.js','/workflow_view.css','/bridge_view.js','/bridge_view.css'):
-                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css'),'/workflow_view.js':('workflow_view.js','text/javascript'),'/workflow_view.css':('workflow_view.css','text/css'),'/bridge_view.js':('bridge_view.js','text/javascript'),'/bridge_view.css':('bridge_view.css','text/css')}[path]
+            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css','/workflow_view.js','/workflow_view.css','/bridge_view.js','/bridge_view.css','/light_theme.css'):
+                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css'),'/workflow_view.js':('workflow_view.js','text/javascript'),'/workflow_view.css':('workflow_view.css','text/css'),'/bridge_view.js':('bridge_view.js','text/javascript'),'/bridge_view.css':('bridge_view.css','text/css'),'/light_theme.css':('light_theme.css','text/css')}[path]
                 return self.out(200,(ROOT/'src'/file).read_bytes(),typ+'; charset=utf-8')
             # Fixed public photos only; user assets take the authenticated route.
             if path in ('/demo-assets/lake.jpg','/demo-assets/rain.jpg'):
