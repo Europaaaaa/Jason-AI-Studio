@@ -134,7 +134,7 @@ def rollback(backup):
     run(['python3','-B',str(backup/'candidate/deploy/apply-device-auth-code.py'),'rollback',m['code'],str(backup/'code-backup')])
     for name in ('env','nginx'):
         meta=m[name];replace_like(real_file(meta['path']),(backup/(name+'.old')).read_bytes(),meta)
-    run(['nginx','-t']);run(['systemctl','start',m['unit']]);run(['systemctl','reload','nginx']);run(['systemctl','is-active','--quiet',m['unit']])
+    run(['nginx','-t']);run(['systemctl','start',m['unit']]);run(['systemctl','reload-or-restart','nginx']);run(['systemctl','is-active','--quiet',m['unit']])
     print('Rollback complete; verify private password page from a paired device.')
 
 def apply(a):
@@ -158,7 +158,7 @@ def apply(a):
         run(['python3','-B',str(candidate/'deploy/apply-device-auth-code.py'),'apply',str(code),str(backup/'code-backup')]);applied=True
         replace_like(env,new_env,meta['env'],0o600)
         replace_like(site,new_site,meta['nginx'],0o600)
-        run(['nginx','-t']);run(['systemctl','start',a.unit]);run(['systemctl','reload','nginx']);run(['systemctl','is-active','--quiet',a.unit])
+        run(['nginx','-t']);run(['systemctl','start',a.unit]);run(['systemctl','reload-or-restart','nginx']);run(['systemctl','is-active','--quiet',a.unit])
         verify_ready(host,a.peers[0],proof)
     except Exception:
         if applied:rollback(backup)
