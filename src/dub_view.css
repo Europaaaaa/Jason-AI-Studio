@@ -1,0 +1,20 @@
+.sv6 #dubstudio{grid-area:dub;min-width:0}
+.sv6 main:has(#dubstudio:not([hidden])){grid-template-areas:"intro" "dub";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.sv6 main:has(#dubstudio:not([hidden])) .sv-monitor,.sv6 main:has(#dubstudio:not([hidden])) #sv-new{display:none}
+.sv6 #dubstudio .dub-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.9fr);gap:18px;align-items:start}
+.dub-panel h3{font-size:17px;margin:22px 0 10px}.dub-toolbar,.dub-cue-meta,.dub-track-meta,.dub-buttons{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dub-toolbar{justify-content:space-between}.dub-toolbar label{flex:1;min-width:110px}.dub-toolbar .minor{margin:0}
+.dub-role-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(70px,.8fr) auto;gap:9px;align-items:end;margin:9px 0}
+.sv6 .dub-role-row input,.sv6 .dub-role-row select{padding:8px;min-height:36px}.dub-role-row button{align-self:end;margin:0}
+.dub-hint{color:#adb6c4;font-size:13px}.dub-cue{border:1px solid #414750;background:#23262a;padding:13px;border-radius:8px;display:grid;gap:10px;margin:10px 0}
+.dub-cue-meta{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) auto;align-items:end}
+.dub-cue-meta strong{padding-bottom:9px;font-size:13px}.sv6 .dub-cue-meta input,.sv6 .dub-cue-meta select{padding:8px;min-height:36px}.dub-cue-meta button{align-self:end;margin:0}
+.dub-dialogue{width:100%;line-height:1.65;min-height:64px}.dub-total{font-size:35px;line-height:1.4;color:#d3e2fa}
+.dub-summary{display:flex;flex-direction:column;padding:14px;background:#283140;border-radius:8px;gap:3px}
+.dub-track{padding:13px 0;border-bottom:1px solid #393e46}.dub-track-meta{justify-content:space-between}.dub-time{color:#c9d8ed;font-family:system-ui;font-variant-numeric:tabular-nums;font-size:12px}
+.dub-line-text{font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 4px}
+.dub-meter{display:block;margin:8px 0 0;width:100%;height:6px}
+.dub-buttons button{margin:0}.dub-buttons button:not(.primary){min-height:42px}.dub-file{font-size:12px;max-width:100%}.dub-file input{min-width:0;width:100%}
+#dub-downloads a{font-size:14px;display:inline-block;padding:9px;text-decoration:none;overflow-wrap:anywhere}
+@media(max-width:900px){.sv6 #dubstudio .dub-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:570px){.dub-role-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dub-cue-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.dub-cue-meta strong{grid-column:1/-1;padding-bottom:0}.dub-cue-meta button{width:100%}.dub-toolbar,.dub-buttons{align-items:stretch}.dub-toolbar .minor{min-height:44px}.sv6 header .desk-switch a{font-size:13px;padding:0 8px}.dub-total{font-size:30px}.dub-panel .sectiontitle h2{font-size:18px}}

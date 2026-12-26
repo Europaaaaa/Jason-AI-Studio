@@ -64,7 +64,8 @@ def main(root,source,backup):
         'ui.js':'882a281454415f311f91b417c988bd9c844dbef82e938d83984ab3153811bdad',
     })
     baseline={n:digest(v) for n,v in old.items()}
-    if baseline not in (OLD,rehearsal): raise ValueError('Baseline mismatch; no changes')
+    dubbing=dict(OLD, **{'index.html':'6d818d18461c4ae27a1f34b13c8e1b009ab48cac89fba0affe14bfbfc36f8f03','ui.js':'dc7716833a0e4ff261b80bdc446b97b0496a4411bc7ca9ea498fbf56417ebaa1'})
+    if baseline not in (OLD,rehearsal,dubbing): raise ValueError('Baseline mismatch; no changes')
     photos={n:checked_file(source/n) for n in PHOTO}
     for n,v in photos.items():
         if digest(v)!=PHOTO[n]: raise ValueError(f'Unexpected photograph: {n}; no changes')

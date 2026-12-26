@@ -10,6 +10,7 @@ import private_access
 import gpu_quota
 import platform_profiles
 import comfy_preflight
+import dubdesk
 import server_mode
 import signal
 ROOT=Path(__file__).resolve().parents[1]
@@ -183,8 +184,8 @@ def serve(st,port,policy=None):
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
             path=urlparse(self.path).path
-            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css'):
-                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css')}[path]
+            if path in ('/','/ui.js','/ui.css','/comfy_view.js','/comfy_view.css','/dub_view.js','/dub_view.css'):
+                file,typ={'/':('index.html','text/html'),'/ui.js':('ui.js','text/javascript'),'/ui.css':('ui.css','text/css'),'/comfy_view.js':('comfy_view.js','text/javascript'),'/comfy_view.css':('comfy_view.css','text/css'),'/dub_view.js':('dub_view.js','text/javascript'),'/dub_view.css':('dub_view.css','text/css')}[path]
                 return self.out(200,(ROOT/'src'/file).read_bytes(),typ+'; charset=utf-8')
             # Fixed public photos only; user assets take the authenticated route.
             if path in ('/demo-assets/lake.jpg','/demo-assets/rain.jpg'):
@@ -221,6 +222,12 @@ def serve(st,port,policy=None):
                             if len(b)==r['sz'] and hashlib.sha256(b).hexdigest()==key:
                                 return self.out(200,b,{'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[r['ext']],cookie_header=new_cookie,attachment=f.name)
                     except OSError:pass
+            dub_export=re.fullmatch(r'/api/dub-plans/([0-9a-f]{64})/(srt|json)',path)
+            if dub_export:
+                try:
+                    filename,body=dubdesk.export(st.work,*dub_export.groups())
+                    return self.out(200,body,'application/octet-stream',cookie_header=new_cookie,attachment=filename)
+                except (ValueError,TypeError,KeyError,OSError):return self.out(404,{'error':'无法读取已保存的计划'})
             recipe_path=re.fullmatch(r'/api/jobs/([0-9a-f]{16})/comfy-rehearsal/plan',path)
             if recipe_path:
                 try:
@@ -262,6 +269,8 @@ def serve(st,port,policy=None):
                 if path=='/api/platforms/config':return self.out(200,platform_profiles.save(st.work,body))
                 if path=='/api/gpu-quota/manual':return self.out(200,gpu_quota.save_verified_snapshot(st.work,body))
                 if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body,st.work))
+                if path=='/api/dub-plan':return self.out(200,dubdesk.plan(body))
+                if path=='/api/dub-save':return self.out(200,dubdesk.save(body,st.work))
                 route=re.fullmatch(r'/api/jobs/([0-9a-f]{16})/comfy-rehearsal/(start|cancel)',path)
                 if route:
                     return self.out(200,comfy_preflight.act(st,*route.groups(),body))
