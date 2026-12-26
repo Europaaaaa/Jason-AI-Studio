@@ -138,14 +138,26 @@ class Studio:
             self.log(db,job,'manual_retry','resume checkpoint');db.commit()
 def serve(st,port,policy=None):
     secure=policy is not None
-    access=private_access.Access(st.work,secure=secure)
+    password_access=private_access.Access(st.work,secure=secure)
+    # Device mode is impossible without explicit private HTTPS configuration.
+    device_access={peer:private_access.Access(st.work,secure=True) for peer in (policy.device_peers if secure else ())}
     class H(http.server.BaseHTTPRequestHandler):
         server_version='JasonStudio/0.9'
         def log_message(self,*args):pass
         def setup(self):
             super().setup();self.connection.settimeout(15)
         def same_site(self,*,post=False):
-            return server_mode.request_ok(self.headers,self.server.server_port,policy,post=post)
+            if not server_mode.request_ok(self.headers,self.server.server_port,policy,post=post):return False
+            self.device=None
+            self.access=password_access
+            if device_access:
+                self.device=server_mode.device_identity(self.headers,self.client_address[0],policy)
+                if self.device is None:return False
+                self.access=device_access[self.device]
+            return True
+        def auth_info(self,cfg,sid):
+            return {'authenticated':sid is not None,'password_required':cfg is not None and self.device is None,
+                    'remote_enabled':False,'private_https':secure,'device_authenticated':self.device is not None}
         def out(self,n,b,typ='application/json; charset=utf-8',*,cookie_header=None,attachment=None):
             if not isinstance(b,bytes):b=jd(b).encode()
             self.send_response(n);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)))
@@ -162,7 +174,7 @@ def serve(st,port,policy=None):
                 self.out(503,{'error':'本机认证配置无法读取，请在本机检查'});return None
             if secure and cfg is None:
                 self.out(503,{'error':'私人服务器必须保持登录保护；请管理员修复认证配置'});return None
-            sid,csrf=access.current(self.headers.get('Cookie',''),fp)
+            sid,csrf=self.access.current(self.headers.get('Cookie',''),fp)
             return cfg,fp,sid,csrf
         def do_GET(self):
             if not self.same_site():return self.out(403,{'error':'仅本机同源访问'})
@@ -177,13 +189,13 @@ def serve(st,port,policy=None):
             cred=self.credentials()
             if cred is None:return
             cfg,fp,sid,csrf=cred;new_cookie=None
-            if cfg is None and sid is None:
-                sid,csrf=access.create(fp);new_cookie=private_access.cookie(sid,secure=secure)
+            if sid is None and (cfg is None or (self.device is not None and path=='/api/access')):
+                sid,csrf=self.access.create(fp);new_cookie=private_access.cookie(sid,secure=secure)
             if path=='/api/access':
-                return self.out(200,{'authenticated':sid is not None,'password_required':cfg is not None,'remote_enabled':False,'private_https':secure},cookie_header=new_cookie)
+                return self.out(200,self.auth_info(cfg,sid),cookie_header=new_cookie)
             if sid is None:return self.out(401,{'error':'请先登录'})
             if path=='/api/status':
-                return self.out(200,{'title':'Jason AI Studio','version':'0.9','token':csrf,'paid_enabled':False,'live_generation':False,'jobs':st.recent(),'password_required':cfg is not None,'remote_enabled':False,'private_https':secure},cookie_header=new_cookie)
+                return self.out(200,{'title':'Jason AI Studio','version':'0.9','token':csrf,'paid_enabled':False,'live_generation':False,'jobs':st.recent(),**self.auth_info(cfg,sid)},cookie_header=new_cookie)
             if path=='/api/platforms':return self.out(200,platform_profiles.catalog(st.work),cookie_header=new_cookie)
             if path=='/api/gpu-quota':
                 return self.out(200,gpu_quota.snapshot_status(st.work),cookie_header=new_cookie)
@@ -225,14 +237,14 @@ def serve(st,port,policy=None):
                 body=json.loads(self.rfile.read(size))
                 if not isinstance(body,dict):raise ValueError('需要JSON对象')
                 if path=='/api/login':
-                    if cfg is None or set(body)!={'password'}:return self.out(400,{'error':'登录不可用'})
-                    try:result=access.authenticate(body['password'],cfg,fp)
+                    if self.device is not None or cfg is None or set(body)!={'password'}:return self.out(400,{'error':'登录不可用'})
+                    try:result=self.access.authenticate(body['password'],cfg,fp)
                     except RuntimeError:return self.out(429,{'error':'尝试过多，请稍后再试'})
                     if result is None:return self.out(401,{'error':'密码不正确'})
-                    if sid:access.revoke(sid)
+                    if sid:self.access.revoke(sid)
                     return self.out(200,{'authenticated':True},cookie_header=private_access.cookie(result[0],secure=secure))
                 if path=='/api/logout':
-                    access.revoke(sid);return self.out(200,{'ok':True},cookie_header=private_access.cookie(None,secure=secure))
+                    self.access.revoke(sid);return self.out(200,{'ok':True},cookie_header=private_access.cookie(None,secure=secure))
                 if path=='/api/platforms/config':return self.out(200,platform_profiles.save(st.work,body))
                 if path=='/api/gpu-quota/manual':return self.out(200,gpu_quota.save_verified_snapshot(st.work,body))
                 if path=='/api/post-plan':return self.out(200,postdesk.plan_request(body,st.work))
@@ -289,7 +301,7 @@ def main():
         print('工作室密码已修改；已有网页登录会话将失效。');return 0
     if a.cmd=='serve-private':
         try:
-            policy=server_mode.PrivatePolicy.parse(a.origin)
+            policy=server_mode.configure_device_auth(server_mode.PrivatePolicy.parse(a.origin),os.environ)
             work=server_mode.private_workspace(a.workspace,ROOT)
             cfg,_=private_access.config(work)
             if cfg is None:raise server_mode.ServerPolicyError('请先设置私人服务器密码')

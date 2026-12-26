@@ -142,7 +142,7 @@ try{const name=saved.selectedOptions[0].dataset.name,res=await fetch('/api/asset
 if(!res.ok)throw Error('素材不可访问');const blob=await res.blob();if(!ready)return;
 refs.push({id,name});showFiles();await window.jasVisual?.remember(id,blob);msg.textContent='已使用工作室保存的参考图。';}catch(e){msg.textContent=e.message;}};
 async function openDesk(info){ready=true;gate.hidden=true;document.querySelector('header').hidden=false;document.querySelector('main').hidden=false;logout.hidden=!info.password_required;
-document.querySelector('#accessmode').textContent=info.password_required?'私人工作台':'本机工作台';
+document.querySelector('#accessmode').textContent=info.device_authenticated?'私人设备已连接':(info.password_required?'私人工作台':'本机工作台');
 if(info.private_https)document.querySelector('#accessmode').title='HTTPS 私有入口';
 await update();switchDesk();await refreshSaved();await refreshGpuQuota(true);await refreshPlatforms();}
 async function bootstrap(){try{const auth=await api('/api/access');if(auth.authenticated){await openDesk(auth);return;}gateForm.hidden=false;loginMsg.textContent='输入本机设置的工作室密码。';}

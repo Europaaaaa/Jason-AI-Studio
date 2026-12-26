@@ -1,0 +1,11 @@
+# Insert within the EXISTING private HTTPS location only.
+# Replace all placeholders before use; don't use in public hosts.
+# Each peer's WireGuard AllowedIPs must uniquely be a /32.
+# Check the effective nginx config: no rewrite of $remote_addr via real_ip.
+allow WG_DEVICE_1;
+allow WG_DEVICE_2;
+allow WG_DEVICE_3;
+deny all;
+# Replace (never append to) client values. Root-readable only.
+proxy_set_header X-Studio-Device-IP $remote_addr;
+proxy_set_header X-Studio-Proxy-Proof SERVER_GENERATED_RANDOM_64HEX;

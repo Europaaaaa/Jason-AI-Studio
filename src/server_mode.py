@@ -1,7 +1,7 @@
 """Private Linux service policy. Never opens an external listener or contacts cloud APIs."""
-import os,re,stat,ipaddress
+import os,re,stat,ipaddress,hmac
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass,field,replace
 from pathlib import Path
 from urllib.parse import urlsplit
 class ServerPolicyError(ValueError):pass
@@ -10,6 +10,8 @@ class ServerPolicyError(ValueError):pass
 class PrivatePolicy:
     origin:str
     host:str
+    device_peers:tuple=()
+    proxy_proof:str=field(default="",repr=False)
     @classmethod
     def parse(cls,value):
         if not isinstance(value,str) or any(c.isspace() for c in value) or not value.startswith('https://'):
@@ -34,6 +36,40 @@ class PrivatePolicy:
         # Canonical authority avoids aliases, userinfo, encoded delimiters and port ambiguities.
         if u.netloc!=host:raise ServerPolicyError('请使用规范小写 HTTPS 来源；默认443端口不要写出')
         return cls('https://'+host,host)
+
+def configure_device_auth(policy,env):
+    """Opt-in only for private HTTPS. No wildcard peers or default proof."""
+    flag=env.get('STUDIO_DEVICE_AUTH','0')
+    if flag not in ('0','1'):raise ServerPolicyError('设备登录模式配置无效')
+    if flag=='0':return policy
+    proof=env.get('STUDIO_PROXY_PROOF','')
+    if not re.fullmatch('[0-9a-f]{64}',proof) or len(set(proof))<8:
+        raise ServerPolicyError('设备登录缺少安全代理认证配置')
+    addresses=env.get('STUDIO_DEVICE_PEERS','').split(',')
+    if len(addresses)!=3 or len(set(addresses))!=3:
+        raise ServerPolicyError('必须明确指定三台授权设备的独立地址')
+    private_nets=tuple(ipaddress.ip_network(x) for x in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
+    for raw in addresses:
+        try:ip=ipaddress.IPv4Address(raw)
+        except ValueError:raise ServerPolicyError('设备地址须为独立的内网 IPv4') from None
+        if str(ip)!=raw or not any(ip in n and ip not in (n.network_address,n.broadcast_address) for n in private_nets):
+            raise ServerPolicyError('设备地址须为独立的内网 IPv4')
+    return replace(policy,device_peers=tuple(addresses),proxy_proof=proof)
+
+
+def device_identity(headers,peer,policy):
+    """Only a loopback proxy with the server-only proof can attest WG device IP."""
+    if not policy or not policy.device_peers or peer!='127.0.0.1':return None
+    try:
+        marker=single(headers,'X-Studio-Proxy-Proof')
+        device=single(headers,'X-Studio-Device-IP')
+        if single(headers,'X_Studio_Proxy_Proof') is not None or single(headers,'X_Studio_Device_IP') is not None:
+            return None
+        if device not in policy.device_peers or not isinstance(marker,str) or not re.fullmatch('[0-9a-f]{64}',marker):return None
+        if not hmac.compare_digest(marker,policy.proxy_proof):return None
+        return device
+    except ServerPolicyError:return None
+
 
 def single(headers,key):
     vals=headers.get_all(key,[])
